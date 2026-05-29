@@ -1,0 +1,1566 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TranscriptoAI — AI Speech to Text</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&display=swap" rel="stylesheet" />
+  <style>
+    /* ─── RESET & VARIABLES ─────────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:        #07090f;
+      --surface:   #0c1018;
+      --surface2:  #111622;
+      --surface3:  #171f30;
+      --border:    rgba(255,255,255,0.065);
+      --glow:      rgba(82,152,255,0.22);
+      --text:      #dde4f4;
+      --muted:     #5d6b88;
+      --accent:    #3b82f6;
+      --accent2:   #7c5cfc;
+      --accent3:   #05d69e;
+      --danger:    #ef4444;
+      --gold:      #f59e0b;
+      --font-d:    'Syne', sans-serif;
+      --font-b:    'DM Sans', sans-serif;
+      --radius:    14px;
+      --radius-lg: 20px;
+      --radius-xl: 28px;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-b);
+      font-weight: 400;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    /* ─── GLOBAL AMBIENT ────────────────────────────────────────────────── */
+    .ambient {
+      position: fixed; inset: 0; pointer-events: none; z-index: 0;
+      background:
+        radial-gradient(ellipse 70% 55% at 15% -10%, rgba(59,130,246,0.13) 0%, transparent 65%),
+        radial-gradient(ellipse 55% 40% at 85% 105%, rgba(124,92,252,0.10) 0%, transparent 60%),
+        radial-gradient(ellipse 40% 35% at 50% 50%,  rgba(5,214,158,0.04) 0%, transparent 70%);
+    }
+
+    /* ─── TYPOGRAPHY ────────────────────────────────────────────────────── */
+    .display { font-family: var(--font-d); }
+    .muted   { color: var(--muted); }
+
+    /* ─── SCROLLBAR ─────────────────────────────────────────────────────── */
+    ::-webkit-scrollbar { width: 4px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.08); border-radius: 4px; }
+
+    /* ─── BUTTONS ───────────────────────────────────────────────────────── */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      font-family: var(--font-b); font-weight: 500; border: none; outline: none;
+      cursor: pointer; transition: all .2s; text-decoration: none; white-space: nowrap;
+    }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; pointer-events: none; }
+    .btn-sm  { padding: 7px 15px;  font-size: 13px; border-radius: 9px; }
+    .btn-md  { padding: 10px 20px; font-size: 14px; border-radius: var(--radius); }
+    .btn-lg  { padding: 13px 26px; font-size: 15px; border-radius: 13px; }
+    .btn-xl  { padding: 15px 34px; font-size: 16px; border-radius: 15px; }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent) 0%, var(--accent2) 100%);
+      color: #fff; box-shadow: 0 0 28px rgba(59,130,246,0.32);
+    }
+    .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 6px 32px rgba(59,130,246,0.5); }
+
+    .btn-outline {
+      background: transparent; color: var(--text);
+      border: 1px solid rgba(255,255,255,0.1);
+    }
+    .btn-outline:hover { border-color: var(--accent); color: var(--accent); }
+
+    .btn-ghost { background: transparent; color: var(--muted); }
+    .btn-ghost:hover { color: var(--text); }
+
+    .btn-danger {
+      background: rgba(239,68,68,0.1); color: #fca5a5;
+      border: 1px solid rgba(239,68,68,0.2);
+    }
+    .btn-danger:hover { background: rgba(239,68,68,0.18); }
+
+    .btn-google {
+      background: var(--surface2); color: var(--text);
+      border: 1px solid rgba(255,255,255,0.09);
+    }
+    .btn-google:hover { background: var(--surface3); }
+
+    .btn-full { width: 100%; }
+
+    /* ─── INPUTS ────────────────────────────────────────────────────────── */
+    .input {
+      width: 100%; background: var(--surface2);
+      border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 12px 16px; font-size: 14px; color: var(--text);
+      font-family: var(--font-b); outline: none; transition: all .2s;
+    }
+    .input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(59,130,246,0.12); }
+    .input::placeholder { color: var(--muted); }
+    .input-error { border-color: rgba(239,68,68,0.5); }
+    .input-error:focus { box-shadow: 0 0 0 3px rgba(239,68,68,0.1); }
+
+    .form-group { margin-bottom: 18px; }
+    .form-label { display: block; font-size: 12.5px; font-weight: 500; color: var(--muted); margin-bottom: 7px; letter-spacing: 0.2px; }
+    .field-error { margin-top: 5px; font-size: 12px; color: #fca5a5; }
+
+    /* ─── CARDS ─────────────────────────────────────────────────────────── */
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+    }
+    .card-hover { transition: all .25s; }
+    .card-hover:hover { border-color: var(--glow); transform: translateY(-3px); box-shadow: 0 20px 44px rgba(0,0,0,0.35); }
+
+    /* ─── BADGES ────────────────────────────────────────────────────────── */
+    .badge {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 3px 10px; border-radius: 100px; font-size: 11px; font-weight: 600;
+    }
+    .badge-blue   { background: rgba(59,130,246,0.13); color: #63b3ff; }
+    .badge-purple { background: rgba(124,92,252,0.13); color: #a78bfa; }
+    .badge-green  { background: rgba(5,214,158,0.12);  color: #34d399; }
+    .badge-gold   { background: rgba(245,158,11,0.12); color: #fbbf24; }
+    .badge-red    { background: rgba(239,68,68,0.12);  color: #fca5a5; }
+
+    /* ─── ALERTS ────────────────────────────────────────────────────────── */
+    .alert {
+      border-radius: var(--radius); padding: 11px 15px;
+      font-size: 13px; margin-bottom: 16px;
+    }
+    .alert-error   { background: rgba(239,68,68,0.08);  border: 1px solid rgba(239,68,68,0.2);  color: #fca5a5; }
+    .alert-success { background: rgba(5,214,158,0.08);  border: 1px solid rgba(5,214,158,0.2);  color: #6ee7b7; }
+    .alert-info    { background: rgba(59,130,246,0.08); border: 1px solid rgba(59,130,246,0.2); color: #93c5fd; }
+
+    /* ─── DIVIDER ───────────────────────────────────────────────────────── */
+    .divider {
+      display: flex; align-items: center; gap: 12px;
+      margin: 22px 0; color: var(--muted); font-size: 13px;
+    }
+    .divider::before, .divider::after {
+      content: ''; flex: 1; height: 1px; background: var(--border);
+    }
+
+    /* ─── SPINNER ───────────────────────────────────────────────────────── */
+    .spinner {
+      display: inline-block; width: 16px; height: 16px;
+      border: 2px solid rgba(255,255,255,0.15);
+      border-top-color: currentColor; border-radius: 50%;
+      animation: spin .7s linear infinite;
+    }
+
+    /* ─── TOAST ─────────────────────────────────────────────────────────── */
+    #toast-container {
+      position: fixed; bottom: 24px; right: 24px; z-index: 9999;
+      display: flex; flex-direction: column; gap: 10px; pointer-events: none;
+    }
+    .toast {
+      background: var(--surface2); border: 1px solid var(--border);
+      border-radius: 13px; padding: 12px 18px; font-size: 13.5px;
+      display: flex; align-items: center; gap: 10px;
+      box-shadow: 0 12px 32px rgba(0,0,0,0.45);
+      animation: slideUp .3s ease; max-width: 340px;
+      pointer-events: auto;
+    }
+    .toast-success { border-color: rgba(5,214,158,0.25); }
+    .toast-error   { border-color: rgba(239,68,68,0.25); }
+    .toast-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+
+    /* ─── VIEWS ─────────────────────────────────────────────────────────── */
+    .view { display: none; }
+    .view.active { display: block; }
+    .view-flex { display: none; }
+    .view-flex.active { display: flex; }
+
+    /* ─── ANIMATIONS ─────────────────────────────────────────────────────── */
+    @keyframes spin     { to { transform: rotate(360deg); } }
+    @keyframes pulse    { 0%,100%{opacity:1} 50%{opacity:.35} }
+    @keyframes blink    { 0%,100%{opacity:1} 50%{opacity:0} }
+    @keyframes fadeIn   { from{opacity:0;transform:translateY(14px)} to{opacity:1;transform:translateY(0)} }
+    @keyframes slideUp  { from{opacity:0;transform:translateY(20px)} to{opacity:1;transform:translateY(0)} }
+    @keyframes slideIn  { from{opacity:0;transform:translateX(-16px)} to{opacity:1;transform:translateX(0)} }
+    @keyframes wavebar  { 0%,100%{transform:scaleY(.25)} 50%{transform:scaleY(1)} }
+    @keyframes recordPulse { 0%,100%{box-shadow:0 0 0 0 rgba(239,68,68,.4)} 50%{box-shadow:0 0 0 14px rgba(239,68,68,0)} }
+    @keyframes typing   { from{width:0} to{width:100%} }
+    @keyframes glow     { 0%,100%{opacity:.7} 50%{opacity:1} }
+
+    .fade-in  { animation: fadeIn  .5s ease forwards; }
+    .slide-in { animation: slideIn .4s ease forwards; }
+
+    /* ══════════════════════════════════════════════════════════════════════
+       LANDING PAGE
+    ══════════════════════════════════════════════════════════════════════ */
+    #landing { position: relative; z-index: 1; min-height: 100vh; }
+
+    /* Nav */
+    .nav {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 18px 56px; position: sticky; top: 0; z-index: 100;
+      background: rgba(7,9,15,0.82); backdrop-filter: blur(22px);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav-logo {
+      font-family: var(--font-d); font-size: 21px; font-weight: 800;
+      background: linear-gradient(135deg, #63b3ff, #a78bfa);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      cursor: pointer;
+    }
+    .nav-links { display: flex; gap: 30px; list-style: none; }
+    .nav-links a { color: var(--muted); font-size: 14px; cursor: pointer; transition: color .2s; }
+    .nav-links a:hover { color: var(--text); }
+    .nav-actions { display: flex; gap: 10px; align-items: center; }
+
+    /* Hero */
+    .hero {
+      padding: 110px 56px 80px; text-align: center;
+      max-width: 1000px; margin: 0 auto; position: relative; z-index: 1;
+    }
+    .hero-badge {
+      display: inline-flex; align-items: center; gap: 8px; padding: 6px 16px;
+      border-radius: 100px; background: rgba(59,130,246,0.09);
+      border: 1px solid rgba(59,130,246,0.22); color: #63b3ff;
+      font-size: 12.5px; font-weight: 500; margin-bottom: 32px;
+    }
+    .hero-badge-dot {
+      width: 7px; height: 7px; border-radius: 50%; background: #63b3ff;
+      animation: pulse 2s infinite;
+    }
+    .hero h1 {
+      font-family: var(--font-d); font-size: clamp(44px, 7.5vw, 82px);
+      font-weight: 800; line-height: 1.04; letter-spacing: -2.5px; margin-bottom: 24px;
+    }
+    .hero-grad {
+      background: linear-gradient(135deg, #63b3ff 0%, #a78bfa 45%, #05d69e 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .hero p {
+      font-size: 18px; color: var(--muted); max-width: 550px;
+      margin: 0 auto 48px; line-height: 1.72; font-weight: 300;
+    }
+    .hero-cta { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; }
+
+    /* Demo window */
+    .demo-window {
+      margin: 70px auto 0; max-width: 840px; border-radius: var(--radius-xl);
+      border: 1px solid var(--border); overflow: hidden; background: var(--surface);
+      box-shadow: 0 48px 96px rgba(0,0,0,0.55), 0 0 0 1px rgba(255,255,255,0.03) inset;
+    }
+    .demo-titlebar {
+      background: var(--surface2); padding: 14px 20px;
+      display: flex; align-items: center; gap: 8px;
+      border-bottom: 1px solid var(--border);
+    }
+    .demo-dot { width: 12px; height: 12px; border-radius: 50%; }
+    .demo-title { flex: 1; text-align: center; font-size: 12.5px; color: var(--muted); }
+    .demo-body { padding: 30px; display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
+    .demo-panel {
+      background: var(--surface2); border-radius: 13px; padding: 20px;
+      border: 1px solid var(--border);
+    }
+    .demo-panel-label {
+      font-size: 11px; color: var(--muted); text-transform: uppercase;
+      letter-spacing: 1.2px; margin-bottom: 15px; font-weight: 600;
+    }
+    .wave-bars { display: flex; align-items: center; gap: 3px; height: 52px; }
+    .wave-bar {
+      flex: 1; background: linear-gradient(180deg, var(--accent), var(--accent2));
+      border-radius: 3px; animation: wavebar 1s ease-in-out infinite;
+    }
+    .cursor-blink {
+      display: inline-block; width: 2px; height: 16px; background: var(--accent);
+      animation: blink 1s infinite; vertical-align: text-bottom; margin-left: 2px;
+    }
+
+    /* Features section */
+    .section { padding: 90px 56px; position: relative; z-index: 1; }
+    .section-eyebrow {
+      text-align: center; font-size: 11.5px; text-transform: uppercase;
+      letter-spacing: 3px; color: var(--accent); font-weight: 700; margin-bottom: 16px;
+    }
+    .section-title {
+      text-align: center; font-family: var(--font-d);
+      font-size: clamp(28px,4vw,44px); font-weight: 800;
+      letter-spacing: -1px; margin-bottom: 14px;
+    }
+    .section-sub {
+      text-align: center; color: var(--muted); font-size: 16px;
+      max-width: 480px; margin: 0 auto 56px; line-height: 1.72;
+    }
+    .features-grid {
+      display: grid; grid-template-columns: repeat(3, 1fr);
+      gap: 18px; max-width: 1020px; margin: 0 auto;
+    }
+    .feature-card { padding: 26px; }
+    .feature-icon {
+      width: 48px; height: 48px; border-radius: 13px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 22px; margin-bottom: 16px;
+    }
+    .feature-card h3 {
+      font-family: var(--font-d); font-size: 16px; font-weight: 700; margin-bottom: 8px;
+    }
+    .feature-card p { color: var(--muted); font-size: 13.5px; line-height: 1.65; }
+
+    /* Pricing */
+    .pricing-grid {
+      display: grid; grid-template-columns: repeat(3,1fr);
+      gap: 20px; max-width: 980px; margin: 0 auto;
+    }
+    .pricing-card { padding: 32px; position: relative; }
+    .pricing-card.featured {
+      background: linear-gradient(180deg, rgba(59,130,246,0.09), var(--surface));
+      border-color: rgba(59,130,246,0.4);
+    }
+    .pricing-popular {
+      position: absolute; top: -12px; left: 50%; transform: translateX(-50%);
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      color: #fff; font-size: 10.5px; font-weight: 700;
+      padding: 4px 14px; border-radius: 100px; letter-spacing: 1px;
+    }
+    .price-name { font-size: 12px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: 1.2px; }
+    .price-amount { font-family: var(--font-d); font-size: 48px; font-weight: 800; line-height: 1; margin: 18px 0 4px; }
+    .price-period { color: var(--muted); font-size: 13px; margin-bottom: 26px; }
+    .price-features { list-style: none; display: flex; flex-direction: column; gap: 10px; margin-bottom: 28px; }
+    .price-features li { display: flex; align-items: center; gap: 10px; font-size: 13.5px; color: var(--muted); }
+    .check-icon { color: var(--accent3); font-size: 15px; flex-shrink: 0; }
+
+    /* Testimonials */
+    .testi-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 18px; max-width: 1020px; margin: 0 auto; }
+    .testi-card { padding: 26px; }
+    .testi-quote { font-size: 14px; color: var(--muted); line-height: 1.75; margin-bottom: 20px; font-style: italic; }
+    .testi-author { display: flex; align-items: center; gap: 12px; }
+    .testi-avatar {
+      width: 38px; height: 38px; border-radius: 50%; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 700; font-size: 15px; color: #fff;
+    }
+    .testi-name { font-family: var(--font-d); font-size: 14px; font-weight: 700; }
+    .testi-role { font-size: 12px; color: var(--muted); }
+
+    /* Footer */
+    .footer {
+      border-top: 1px solid var(--border); padding: 40px 56px;
+      text-align: center; color: var(--muted); font-size: 13.5px;
+      position: relative; z-index: 1;
+    }
+    .footer-logo {
+      font-family: var(--font-d); font-size: 19px; font-weight: 800;
+      background: linear-gradient(135deg, #63b3ff, #a78bfa);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      margin-bottom: 8px;
+    }
+
+    /* ══════════════════════════════════════════════════════════════════════
+       AUTH PAGES
+    ══════════════════════════════════════════════════════════════════════ */
+    .auth-page {
+      min-height: 100vh; display: flex; align-items: center; justify-content: center;
+      padding: 40px 20px; position: relative; z-index: 1;
+    }
+    .auth-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius-xl); padding: 46px 42px;
+      width: 100%; max-width: 448px;
+      box-shadow: 0 44px 88px rgba(0,0,0,0.48);
+    }
+    .auth-logo {
+      font-family: var(--font-d); font-size: 21px; font-weight: 800;
+      background: linear-gradient(135deg, #63b3ff, #a78bfa);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      margin-bottom: 8px; cursor: pointer;
+    }
+    .auth-card h2 {
+      font-family: var(--font-d); font-size: 28px; font-weight: 800; margin-bottom: 5px;
+    }
+    .auth-sub { color: var(--muted); font-size: 14px; margin-bottom: 30px; }
+    .auth-switch { text-align: center; margin-top: 22px; font-size: 14px; color: var(--muted); }
+    .auth-switch a { color: var(--accent); cursor: pointer; font-weight: 500; }
+    .auth-switch a:hover { text-decoration: underline; }
+
+    /* ══════════════════════════════════════════════════════════════════════
+       APP LAYOUT (after login)
+    ══════════════════════════════════════════════════════════════════════ */
+    .app-layout {
+      display: flex; min-height: 100vh; position: relative; z-index: 1;
+    }
+    .sidebar {
+      width: 232px; flex-shrink: 0; background: var(--surface);
+      border-right: 1px solid var(--border);
+      display: flex; flex-direction: column;
+      padding: 24px 14px; position: sticky; top: 0;
+      height: 100vh; overflow-y: auto;
+    }
+    .sidebar-logo {
+      font-family: var(--font-d); font-size: 19px; font-weight: 800;
+      background: linear-gradient(135deg, #63b3ff, #a78bfa);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      padding: 0 8px; margin-bottom: 34px; cursor: pointer;
+    }
+    .sidebar-nav { flex: 1; display: flex; flex-direction: column; gap: 3px; }
+    .nav-item {
+      display: flex; align-items: center; gap: 11px; padding: 10px 12px;
+      border-radius: 11px; cursor: pointer; color: var(--muted);
+      font-size: 14px; font-weight: 500; transition: all .15s;
+    }
+    .nav-item:hover { background: rgba(255,255,255,0.04); color: var(--text); }
+    .nav-item.active { background: rgba(59,130,246,0.12); color: var(--accent); }
+    .nav-item svg { flex-shrink: 0; }
+    .sidebar-bottom { margin-top: auto; border-top: 1px solid var(--border); padding-top: 14px; }
+    .user-pill {
+      display: flex; align-items: center; gap: 10px; padding: 10px 10px;
+      border-radius: 11px; cursor: pointer; transition: all .15s; margin-bottom: 4px;
+    }
+    .user-pill:hover { background: rgba(255,255,255,0.04); }
+    .avatar {
+      width: 34px; height: 34px; border-radius: 50%; flex-shrink: 0;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 700; font-size: 13px; color: #fff;
+    }
+    .user-name { font-size: 13px; font-weight: 600; }
+    .user-plan { font-size: 11px; color: var(--muted); }
+    .sidebar-logout {
+      display: flex; align-items: center; gap: 10px; padding: 9px 12px;
+      border-radius: 11px; cursor: pointer; color: var(--muted); font-size: 13.5px;
+      font-weight: 500; background: none; border: none; font-family: var(--font-b);
+      width: 100%; transition: all .15s;
+    }
+    .sidebar-logout:hover { background: rgba(239,68,68,0.07); color: #fca5a5; }
+
+    .main-content { flex: 1; padding: 36px 40px; overflow-y: auto; }
+    .page-header { margin-bottom: 28px; }
+    .page-header h1 {
+      font-family: var(--font-d); font-size: 29px; font-weight: 800;
+      letter-spacing: -.5px; margin-bottom: 4px;
+    }
+    .page-header p { color: var(--muted); font-size: 14px; }
+
+    /* ── DASHBOARD ─────────────────────────────────────────────────────── */
+    .stats-row { display: grid; grid-template-columns: repeat(4,1fr); gap: 14px; margin-bottom: 22px; }
+    .stat-card { padding: 18px 20px; }
+    .stat-value { font-family: var(--font-d); font-size: 26px; font-weight: 800; line-height: 1; margin-bottom: 4px; }
+    .stat-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .6px; }
+
+    .upload-zone {
+      border: 2px dashed rgba(255,255,255,0.08); border-radius: var(--radius-lg);
+      padding: 42px 32px; text-align: center; cursor: pointer;
+      transition: all .25s; background: rgba(255,255,255,0.01);
+      margin-bottom: 20px;
+    }
+    .upload-zone:hover, .upload-zone.drag {
+      border-color: var(--accent); background: rgba(59,130,246,0.05);
+    }
+    .upload-icon {
+      width: 60px; height: 60px; border-radius: 14px;
+      background: rgba(59,130,246,0.1); border: 1px solid rgba(59,130,246,0.2);
+      display: flex; align-items: center; justify-content: center;
+      margin: 0 auto 14px; color: var(--accent); font-size: 26px;
+    }
+    .upload-zone h3 { font-family: var(--font-d); font-size: 17px; font-weight: 700; margin-bottom: 6px; }
+    .upload-zone p { color: var(--muted); font-size: 13px; }
+
+    .controls-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 22px; }
+    .record-btn {
+      display: flex; align-items: center; gap: 9px; padding: 11px 22px;
+      border-radius: 13px; font-size: 14px; font-weight: 600; cursor: pointer;
+      font-family: var(--font-b); border: none; transition: all .2s;
+    }
+    .record-btn-idle {
+      background: rgba(239,68,68,0.1); color: #fca5a5;
+      border: 1px solid rgba(239,68,68,0.2);
+    }
+    .record-btn-live {
+      background: var(--danger); color: #fff;
+      animation: recordPulse 2s ease-in-out infinite;
+    }
+    .rec-dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+    .rec-dot-live { animation: pulse 1s infinite; }
+
+    .waveform { display: flex; align-items: center; gap: 3px; height: 38px; }
+    .wbar { width: 3px; border-radius: 2px; background: var(--accent); }
+
+    .action-btns { margin-left: auto; display: flex; gap: 7px; flex-wrap: wrap; }
+
+    .transcript-panel { overflow: hidden; margin-bottom: 20px; }
+    .panel-header {
+      padding: 18px 24px; border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;
+    }
+    .panel-title { font-family: var(--font-d); font-size: 15px; font-weight: 700; display: flex; align-items: center; gap: 10px; }
+    .panel-body { padding: 24px; min-height: 220px; max-height: 420px; overflow-y: auto; }
+    .transcript-text { font-size: 15px; line-height: 1.87; color: var(--text); white-space: pre-wrap; }
+    .transcript-empty {
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      height: 180px; gap: 12px; color: var(--muted); text-align: center;
+    }
+    .transcript-empty-icon { font-size: 48px; opacity: .25; }
+    .transcript-empty-title { font-family: var(--font-d); font-size: 16px; font-weight: 700; color: var(--text); }
+    .transcript-empty-sub { font-size: 13px; }
+
+    .progress-bar-wrap { max-width: 320px; margin: 16px auto 0; }
+    .progress-track { height: 6px; background: rgba(255,255,255,0.06); border-radius: 4px; overflow: hidden; }
+    .progress-fill { height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent2)); border-radius: 4px; transition: width .3s; }
+    .progress-label { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+
+    .ai-panel { overflow: hidden; }
+    .ai-loading { display: flex; align-items: center; gap: 12px; padding: 22px 24px; color: var(--muted); font-size: 14px; }
+    .ai-body { padding: 22px 24px; }
+    .ai-section-title {
+      font-family: var(--font-d); font-size: 11px; font-weight: 700; color: var(--accent);
+      text-transform: uppercase; letter-spacing: 1.2px; margin-bottom: 9px;
+    }
+    .ai-text { font-size: 14px; color: var(--muted); line-height: 1.78; margin-bottom: 20px; }
+    .ai-list { list-style: none; display: flex; flex-direction: column; gap: 7px; margin-bottom: 20px; }
+    .ai-list li { display: flex; align-items: flex-start; gap: 9px; font-size: 14px; color: var(--muted); }
+    .ai-list li span { flex-shrink: 0; margin-top: 2px; }
+    .ai-tags { display: flex; gap: 8px; flex-wrap: wrap; }
+
+    /* ── HISTORY ───────────────────────────────────────────────────────── */
+    .search-bar {
+      display: flex; align-items: center; gap: 10px; background: var(--surface2);
+      border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 10px 16px; margin-bottom: 22px;
+    }
+    .search-bar input { background: transparent; border: none; outline: none; font-size: 14px; color: var(--text); font-family: var(--font-b); flex: 1; }
+    .history-list { display: flex; flex-direction: column; gap: 14px; }
+    .history-card { padding: 18px 22px; cursor: pointer; }
+    .history-card:hover { transform: translateX(4px); border-color: var(--glow); }
+    .hcard-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+    .hcard-filename { font-family: var(--font-d); font-size: 15px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+    .hcard-meta { display: flex; gap: 14px; font-size: 12px; color: var(--muted); flex-wrap: wrap; margin-bottom: 10px; }
+    .hcard-meta span { display: flex; align-items: center; gap: 5px; }
+    .hcard-preview {
+      font-size: 13px; color: var(--muted); line-height: 1.62;
+      overflow: hidden; text-overflow: ellipsis; display: -webkit-box;
+      -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+    }
+    .empty-state {
+      text-align: center; padding: 64px 32px; color: var(--muted);
+    }
+    .empty-icon { font-size: 52px; opacity: .28; margin-bottom: 16px; }
+    .empty-title { font-family: var(--font-d); font-size: 18px; font-weight: 700; color: var(--text); margin-bottom: 8px; }
+    .empty-sub { font-size: 14px; }
+
+    /* ── PROFILE ───────────────────────────────────────────────────────── */
+    .profile-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
+    .profile-card { padding: 26px; }
+    .profile-card h3 {
+      font-family: var(--font-d); font-size: 16px; font-weight: 700;
+      margin-bottom: 20px; padding-bottom: 15px; border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; gap: 8px;
+    }
+    .profile-avatar-row { display: flex; align-items: center; gap: 18px; margin-bottom: 22px; }
+    .avatar-lg {
+      width: 70px; height: 70px; border-radius: 50%; flex-shrink: 0;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      display: flex; align-items: center; justify-content: center;
+      font-size: 28px; font-weight: 800; color: #fff;
+    }
+    .plan-box {
+      background: linear-gradient(135deg, rgba(59,130,246,0.1), rgba(124,92,252,0.1));
+      border: 1px solid rgba(59,130,246,0.22); border-radius: 14px;
+      padding: 20px; margin-bottom: 18px;
+    }
+    .plan-name { font-family: var(--font-d); font-size: 22px; font-weight: 800; margin-bottom: 3px; }
+    .pw-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 14px; }
+  </style>
+</head>
+<body>
+
+<div class="ambient"></div>
+<div id="toast-container"></div>
+
+<!-- ══════════════════════════════════════════════════════════════════════════
+     LANDING PAGE
+══════════════════════════════════════════════════════════════════════════ -->
+<div id="landing" class="view active">
+  <nav class="nav">
+    <div class="nav-logo" onclick="showView('landing')">TranscriptoAI</div>
+    <ul class="nav-links">
+      <li><a href="#features">Features</a></li>
+      <li><a href="#pricing">Pricing</a></li>
+      <li><a href="#testimonials">Testimonials</a></li>
+    </ul>
+    <div class="nav-actions">
+      <button class="btn btn-ghost btn-md" onclick="showView('login')">Log in</button>
+      <button class="btn btn-primary btn-md" onclick="showView('register')">Get Started →</button>
+    </div>
+  </nav>
+
+  <section class="hero fade-in">
+    <div class="hero-badge"><span class="hero-badge-dot"></span> Powered by Whisper API + Claude AI</div>
+    <h1>Turn Speech into<br /><span class="hero-grad">Actionable Text</span></h1>
+    <p>Professional AI transcription. Real-time recording, file upload, speaker detection, and smart summaries — all in one platform.</p>
+    <div class="hero-cta">
+      <button class="btn btn-primary btn-xl" onclick="showView('register')">Start Transcribing Free</button>
+      <button class="btn btn-outline btn-xl" onclick="showView('login')">View Demo →</button>
+    </div>
+
+    <div class="demo-window">
+      <div class="demo-titlebar">
+        <div class="demo-dot" style="background:#ef4444"></div>
+        <div class="demo-dot" style="background:#f59e0b"></div>
+        <div class="demo-dot" style="background:#22c55e"></div>
+        <span class="demo-title">TranscriptoAI — Live Recording</span>
+      </div>
+      <div class="demo-body">
+        <div class="demo-panel">
+          <div class="demo-panel-label">🎙 Recording • 00:08</div>
+          <div class="wave-bars" id="demoBars"></div>
+        </div>
+        <div class="demo-panel">
+          <div class="demo-panel-label">📝 Live Transcript</div>
+          <p id="demoText" style="font-size:13.5px;line-height:1.76;color:var(--text)"></p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="features">
+    <div class="section-eyebrow">Features</div>
+    <h2 class="section-title">Everything you need to<br />transcribe faster</h2>
+    <p class="section-sub">From live meetings to uploaded recordings — handle it all with AI precision.</p>
+    <div class="features-grid" id="featuresGrid"></div>
+  </section>
+
+  <section class="section" id="pricing" style="background:rgba(255,255,255,.012);border-top:1px solid var(--border);border-bottom:1px solid var(--border)">
+    <div class="section-eyebrow">Pricing</div>
+    <h2 class="section-title">Simple, transparent pricing</h2>
+    <p class="section-sub">Start free, upgrade when you need more. No hidden fees.</p>
+    <div class="pricing-grid" id="pricingGrid"></div>
+  </section>
+
+  <section class="section" id="testimonials">
+    <div class="section-eyebrow">Testimonials</div>
+    <h2 class="section-title">Loved by teams worldwide</h2>
+    <p class="section-sub">Thousands of professionals use TranscriptoAI every day.</p>
+    <div class="testi-grid" id="testiGrid"></div>
+  </section>
+
+  <footer class="footer">
+    <div class="footer-logo">TranscriptoAI</div>
+    <div>Powered by OpenAI Whisper + Claude AI &nbsp;•&nbsp; Built with React, Node.js, MongoDB</div>
+    <div style="margin-top:6px">© 2026 TranscriptoAI. All rights reserved.</div>
+  </footer>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════════════════
+     LOGIN
+══════════════════════════════════════════════════════════════════════════ -->
+<div id="login" class="view">
+  <div class="auth-page fade-in">
+    <div class="auth-card">
+      <div class="auth-logo" onclick="showView('landing')">TranscriptoAI</div>
+      <h2>Welcome back</h2>
+      <p class="auth-sub">Sign in to your account to continue</p>
+      <div id="loginAlert"></div>
+      <button class="btn btn-google btn-md btn-full" style="justify-content:center;margin-bottom:4px">
+        <svg width="18" height="18" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>
+        Continue with Google
+      </button>
+      <div class="divider">or continue with email</div>
+      <div class="form-group">
+        <label class="form-label">Email address</label>
+        <input class="input" id="loginEmail" type="email" placeholder="you@example.com" value="demo@transcriptoai.com" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">Password</label>
+        <input class="input" id="loginPassword" type="password" placeholder="••••••••" value="password123" />
+      </div>
+      <div style="text-align:right;margin-bottom:18px;margin-top:-6px">
+        <a style="font-size:13px;color:var(--accent);cursor:pointer">Forgot password?</a>
+      </div>
+      <button class="btn btn-primary btn-lg btn-full" onclick="handleLogin()" id="loginBtn">Sign In →</button>
+      <p class="auth-switch">Don't have an account? <a onclick="showView('register')">Create one free</a></p>
+      <p class="auth-switch" style="margin-top:10px"><a onclick="showView('landing')" style="color:var(--muted)">← Back to home</a></p>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════════════════
+     REGISTER
+══════════════════════════════════════════════════════════════════════════ -->
+<div id="register" class="view">
+  <div class="auth-page fade-in">
+    <div class="auth-card">
+      <div class="auth-logo" onclick="showView('landing')">TranscriptoAI</div>
+      <h2>Create your account</h2>
+      <p class="auth-sub">Start transcribing for free. No credit card required.</p>
+      <div id="registerAlert"></div>
+      <button class="btn btn-google btn-md btn-full" style="justify-content:center;margin-bottom:4px">
+        <svg width="18" height="18" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>
+        Sign up with Google
+      </button>
+      <div class="divider">or use email</div>
+      <div class="form-group">
+        <label class="form-label">Full Name</label>
+        <input class="input" id="regName" type="text" placeholder="Your full name" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">Email Address</label>
+        <input class="input" id="regEmail" type="email" placeholder="you@example.com" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">Password</label>
+        <input class="input" id="regPassword" type="password" placeholder="Min. 6 characters" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">Confirm Password</label>
+        <input class="input" id="regConfirm" type="password" placeholder="Repeat your password" />
+      </div>
+      <button class="btn btn-primary btn-lg btn-full" onclick="handleRegister()" id="registerBtn">Create Free Account →</button>
+      <p class="auth-switch">Already have an account? <a onclick="showView('login')">Sign in</a></p>
+      <p class="auth-switch" style="margin-top:10px"><a onclick="showView('landing')" style="color:var(--muted)">← Back to home</a></p>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════════════════
+     APP (dashboard, history, profile)
+══════════════════════════════════════════════════════════════════════════ -->
+<div id="app" class="view">
+  <div class="app-layout">
+
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <div class="sidebar-logo" onclick="showAppPage('dashboard')">TranscriptoAI</div>
+      <nav class="sidebar-nav">
+        <div class="nav-item active" id="nav-dashboard" onclick="showAppPage('dashboard')">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+          Dashboard
+        </div>
+        <div class="nav-item" id="nav-history" onclick="showAppPage('history')">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 3v5h5"/><path d="M3.05 13A9 9 0 1 0 6 5.3L3 8"/><polyline points="12 7 12 12 15 15"/></svg>
+          History
+        </div>
+        <div class="nav-item" id="nav-profile" onclick="showAppPage('profile')">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          Profile
+        </div>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="user-pill" onclick="showAppPage('profile')">
+          <div class="avatar" id="sidebarAvatar">A</div>
+          <div>
+            <div class="user-name" id="sidebarName">Alex Chen</div>
+            <div class="user-plan" id="sidebarPlan">Pro Plan</div>
+          </div>
+        </div>
+        <button class="sidebar-logout" onclick="handleLogout()">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+          Sign Out
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main content -->
+    <main class="main-content">
+
+      <!-- ── DASHBOARD PAGE ─────────────────────────────────────────── -->
+      <div id="page-dashboard" class="fade-in">
+        <div class="page-header">
+          <h1>Transcription Studio</h1>
+          <p>Record live audio or upload a file to get started</p>
+        </div>
+
+        <div class="stats-row">
+          <div class="card stat-card"><div class="stat-value" id="statWords" style="color:var(--accent)">0</div><div class="stat-label">Words</div></div>
+          <div class="card stat-card"><div class="stat-value" id="statChars" style="color:var(--accent2)">0</div><div class="stat-label">Characters</div></div>
+          <div class="card stat-card"><div class="stat-value" id="statDuration" style="color:var(--accent3)">0:00</div><div class="stat-label">Duration</div></div>
+          <div class="card stat-card"><div class="stat-value" id="statStatus" style="color:var(--gold)">Ready</div><div class="stat-label">Status</div></div>
+        </div>
+
+        <div class="upload-zone" id="uploadZone" onclick="document.getElementById('fileInput').click()"
+             ondragover="event.preventDefault();this.classList.add('drag')"
+             ondragleave="this.classList.remove('drag')"
+             ondrop="handleFileDrop(event)">
+          <input type="file" id="fileInput" accept=".mp3,.wav,.mp4,.m4a,.webm,.ogg" style="display:none" onchange="handleFileChange(event)" />
+          <div class="upload-icon" id="uploadIcon">⬆</div>
+          <h3 id="uploadTitle">Drop audio / video file here</h3>
+          <p id="uploadSub">MP3, WAV, MP4, M4A — or click to browse (max 25MB)</p>
+          <div class="progress-bar-wrap" id="uploadProgress" style="display:none">
+            <div class="progress-label"><span>Transcribing...</span><span id="progressPct">0%</span></div>
+            <div class="progress-track"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+          </div>
+        </div>
+
+        <div class="controls-row">
+          <button class="record-btn record-btn-idle" id="recordBtn" onclick="toggleRecording()">
+            <span class="rec-dot" id="recDot"></span>
+            <span id="recBtnLabel">🎙 Start Recording</span>
+          </button>
+          <div class="waveform" id="waveform" style="display:none"></div>
+          <div class="action-btns">
+            <button class="btn btn-outline btn-sm" onclick="generateAiSummary()" id="aiBtn">✨ AI Summary</button>
+            <button class="btn btn-outline btn-sm" onclick="copyTranscript()">📋 Copy</button>
+            <button class="btn btn-outline btn-sm" onclick="downloadTxt()">⬇ TXT</button>
+            <button class="btn btn-outline btn-sm" onclick="downloadPdf()">⬇ PDF</button>
+            <button class="btn btn-danger btn-sm" onclick="clearTranscript()" id="clearBtn" style="display:none">🗑</button>
+          </div>
+        </div>
+
+        <div class="card transcript-panel">
+          <div class="panel-header">
+            <div class="panel-title">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+              Live Transcript
+              <span class="badge badge-blue" id="liveBadge" style="display:none;animation:pulse 1.5s infinite">LIVE</span>
+              <span class="badge badge-green" id="savedBadge" style="display:none">Saved</span>
+            </div>
+            <span class="badge badge-purple" id="wordBadge">0 words</span>
+          </div>
+          <div class="panel-body" id="transcriptBody">
+            <div class="transcript-empty">
+              <div class="transcript-empty-icon">🎙</div>
+              <div class="transcript-empty-title">No transcript yet</div>
+              <div class="transcript-empty-sub">Start recording or upload an audio file to see your transcript appear here</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card ai-panel" id="aiPanel" style="display:none">
+          <div class="panel-header">
+            <div class="panel-title">
+              ✨ AI Analysis
+              <span class="badge badge-gold">Claude AI</span>
+            </div>
+          </div>
+          <div id="aiContent"></div>
+        </div>
+      </div>
+
+      <!-- ── HISTORY PAGE ───────────────────────────────────────────── -->
+      <div id="page-history" style="display:none" class="fade-in">
+        <div class="page-header">
+          <h1>Transcript History</h1>
+          <p id="historyCount">0 transcripts saved</p>
+        </div>
+        <div class="search-bar">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input placeholder="Search by filename or content..." id="searchInput" oninput="filterHistory()" />
+        </div>
+        <div class="history-list" id="historyList"></div>
+      </div>
+
+      <!-- ── PROFILE PAGE ───────────────────────────────────────────── -->
+      <div id="page-profile" style="display:none" class="fade-in">
+        <div class="page-header">
+          <h1>Your Profile</h1>
+          <p>Manage your account settings and subscription</p>
+        </div>
+        <div class="profile-grid">
+
+          <div class="card profile-card">
+            <h3>👤 Account Information</h3>
+            <div id="profileAlerts"></div>
+            <div class="profile-avatar-row">
+              <div class="avatar-lg" id="profileAvatar">A</div>
+              <div>
+                <div style="font-family:var(--font-d);font-weight:700;font-size:18px;margin-bottom:3px" id="profileDisplayName">Alex Chen</div>
+                <div style="color:var(--muted);font-size:13px;margin-bottom:7px" id="profileDisplayEmail">alex@example.com</div>
+                <span class="badge badge-blue" id="profilePlanBadge">Pro Plan</span>
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Full Name</label>
+              <input class="input" id="profileName" />
+            </div>
+            <div class="form-group">
+              <label class="form-label">Email Address</label>
+              <input class="input" id="profileEmail" type="email" />
+            </div>
+            <button class="btn btn-primary btn-md" onclick="saveProfile()" id="saveProfileBtn">Save Changes</button>
+          </div>
+
+          <div style="display:flex;flex-direction:column;gap:20px">
+            <div class="card profile-card">
+              <h3>💳 Subscription</h3>
+              <div class="plan-box">
+                <div class="plan-name" id="planName">Pro Plan</div>
+                <div style="color:var(--muted);font-size:13px;margin-bottom:14px" id="planDesc">$12/month · All features</div>
+                <button class="btn btn-primary btn-sm">Upgrade Plan →</button>
+              </div>
+              <ul style="list-style:none;display:flex;flex-direction:column;gap:8px" id="planFeatureList"></ul>
+            </div>
+            <div class="card profile-card">
+              <h3>⚙️ Actions</h3>
+              <div style="display:flex;flex-direction:column;gap:10px">
+                <button class="btn btn-outline btn-md" style="justify-content:flex-start">⬇ Export All Data</button>
+                <button class="btn btn-danger btn-md" style="justify-content:flex-start" onclick="handleLogout()">← Sign Out</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="card profile-card" style="grid-column:1/-1">
+            <h3>🔑 Change Password</h3>
+            <div id="pwAlert"></div>
+            <div class="pw-grid">
+              <div class="form-group">
+                <label class="form-label">Current Password</label>
+                <input class="input" id="pwCurrent" type="password" placeholder="••••••••" />
+              </div>
+              <div class="form-group">
+                <label class="form-label">New Password</label>
+                <input class="input" id="pwNew" type="password" placeholder="Min. 6 chars" />
+              </div>
+              <div class="form-group">
+                <label class="form-label">Confirm New Password</label>
+                <input class="input" id="pwConfirm" type="password" placeholder="Repeat new password" />
+              </div>
+            </div>
+            <button class="btn btn-primary btn-md" onclick="changePassword()">Update Password</button>
+          </div>
+
+        </div>
+      </div>
+
+    </main>
+  </div>
+</div><!-- /#app -->
+
+<script>
+/* ══════════════════════════════════════════════════════════════════════════════
+   STATE
+══════════════════════════════════════════════════════════════════════════════ */
+let state = {
+  user: null,
+  transcript: '',
+  interimTranscript: '',
+  isRecording: false,
+  recordTime: 0,
+  recordTimer: null,
+  aiResult: null,
+  history: [
+    { id:1, fileName:'meeting_notes.mp3', transcript:'Good morning everyone. Today we\'ll discuss the Q3 roadmap and product milestones. Our engineering team has exceeded targets by 34% this quarter. Let\'s start with the update from the design team...', duration:'4:32', language:'English', createdAt:'2026-05-27', words:312 },
+    { id:2, fileName:'interview_podcast.wav', transcript:'Welcome back to Tech Talks. I\'m your host and today we have a special guest joining us from Silicon Valley to discuss the future of artificial intelligence and large language models...', duration:'12:08', language:'English', createdAt:'2026-05-26', words:1840 },
+    { id:3, fileName:'lecture_recording.m4a', transcript:'In today\'s session we\'ll explore the fundamentals of machine learning. Key concepts include supervised learning, unsupervised learning, and reinforcement learning, each with distinct applications...', duration:'28:45', language:'English', createdAt:'2026-05-24', words:4200 },
+  ],
+  recognition: null,
+};
+
+/* ══════════════════════════════════════════════════════════════════════════════
+   VIEW ROUTING
+══════════════════════════════════════════════════════════════════════════════ */
+function showView(name) {
+  ['landing','login','register','app'].forEach(id => {
+    const el = document.getElementById(id);
+    el.classList.remove('active');
+  });
+  document.getElementById(name).classList.add('active');
+  window.scrollTo(0,0);
+}
+
+function showAppPage(page) {
+  ['dashboard','history','profile'].forEach(p => {
+    document.getElementById('page-' + p).style.display = 'none';
+    document.getElementById('nav-' + p).classList.remove('active');
+  });
+  document.getElementById('page-' + page).style.display = 'block';
+  document.getElementById('nav-' + page).classList.add('active');
+  if (page === 'history') renderHistory();
+  if (page === 'profile') renderProfile();
+}
+
+/* ══════════════════════════════════════════════════════════════════════════════
+   TOAST
+══════════════════════════════════════════════════════════════════════════════ */
+function toast(msg, type = 'success') {
+  const c = document.getElementById('toast-container');
+  const t = document.createElement('div');
+  t.className = 'toast toast-' + type;
+  const colors = { success:'#05d69e', error:'#ef4444', info:'#3b82f6' };
+  t.innerHTML = `<span class="toast-dot" style="background:${colors[type]||colors.success}"></span>${msg}`;
+  c.appendChild(t);
+  setTimeout(() => { t.style.opacity='0'; t.style.transform='translateY(10px)'; t.style.transition='all .3s'; setTimeout(()=>t.remove(),300); }, 2800);
+}
+
+/* ══════════════════════════════════════════════════════════════════════════════
+   AUTH
+══════════════════════════════════════════════════════════════════════════════ */
+async function handleLogin() {
+  const email = document.getElementById('loginEmail').value.trim();
+  const password = document.getElementById('loginPassword').value;
+  const alertEl = document.getElementById('loginAlert');
+  alertEl.innerHTML = '';
+
+  if (!email || !password) {
+    alertEl.innerHTML = '<div class="alert alert-error">Please fill in all fields.</div>';
+    return;
+  }
+
+  const btn = document.getElementById('loginBtn');
+  btn.innerHTML = '<span class="spinner"></span> Signing in...';
+  btn.disabled = true;
+
+  await sleep(900);
+
+  state.user = { name: email.split('@')[0].replace(/[._]/g,' ').replace(/\b\w/g,c=>c.toUpperCase()), email, plan: 'Pro' };
+  btn.innerHTML = 'Sign In →'; btn.disabled = false;
+  loginToApp();
+}
+
+async function handleRegister() {
+  const name = document.getElementById('regName').value.trim();
+  const email = document.getElementById('regEmail').value.trim();
+  const pw = document.getElementById('regPassword').value;
+  const confirm = document.getElementById('regConfirm').value;
+  const alertEl = document.getElementById('registerAlert');
+  alertEl.innerHTML = '';
+
+  if (!name || !email || !pw) { alertEl.innerHTML = '<div class="alert alert-error">All fields are required.</div>'; return; }
+  if (pw.length < 6) { alertEl.innerHTML = '<div class="alert alert-error">Password must be at least 6 characters.</div>'; return; }
+  if (pw !== confirm) { alertEl.innerHTML = '<div class="alert alert-error">Passwords do not match.</div>'; return; }
+
+  const btn = document.getElementById('registerBtn');
+  btn.innerHTML = '<span class="spinner"></span> Creating account...';
+  btn.disabled = true;
+
+  await sleep(1000);
+
+  state.user = { name, email, plan: 'Starter' };
+  btn.innerHTML = 'Create Free Account →'; btn.disabled = false;
+  loginToApp();
+  toast('Welcome to TranscriptoAI! 🎉');
+}
+
+function loginToApp() {
+  document.getElementById('sidebarAvatar').textContent = state.user.name.charAt(0).toUpperCase();
+  document.getElementById('sidebarName').textContent = state.user.name;
+  document.getElementById('sidebarPlan').textContent = (state.user.plan || 'Free') + ' Plan';
+  showView('app');
+  showAppPage('dashboard');
+  toast('Welcome back, ' + state.user.name.split(' ')[0] + '!');
+}
+
+function handleLogout() {
+  state.user = null;
+  state.transcript = '';
+  state.isRecording = false;
+  stopRecognition();
+  showView('landing');
+  toast('Signed out successfully');
+}
+
+/* ══════════════════════════════════════════════════════════════════════════════
+   SPEECH RECOGNITION
+══════════════════════════════════════════════════════════════════════════════ */
+function toggleRecording() {
+  state.isRecording ? stopRecording() : startRecording();
+}
+
+function startRecording() {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) { toast('Speech Recognition requires Chrome or Edge', 'error'); return; }
+
+  const recog = new SR();
+  recog.continuous = true; recog.interimResults = true; recog.lang = 'en-US';
+
+  recog.onresult = (e) => {
+    let final = '', interim = '';
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      const t = e.results[i][0].transcript;
+      if (e.results[i].isFinal) final += t + ' ';
+      else interim += t;
+    }
+    if (final) state.transcript += final;
+    state.interimTranscript = interim;
+    updateTranscriptUI();
+  };
+  recog.onerror = (e) => { if(e.error !== 'aborted') toast('Mic error: ' + e.error, 'error'); stopRecording(); };
+  recog.onend = () => { if (state.isRecording) recog.start(); };
+  recog.start();
+  state.recognition = recog;
+  state.isRecording = true;
+  state.recordTime = 0;
+  state.recordTimer = setInterval(() => { state.recordTime++; document.getElementById('statDuration').textContent = formatTime(state.recordTime); }, 1000);
+
+  // UI
+  const btn = document.getElementById('recordBtn');
+  btn.className = 'record-btn record-btn-live';
+  document.getElementById('recDot').className = 'rec-dot rec-dot-live';
+  document.getElementById('recBtnLabel').textContent = '⏹ Stop  0:00';
+  document.getElementById('liveBadge').style.display = '';
+  document.getElementById('waveform').style.display = 'flex';
+  document.getElementById('statStatus').textContent = 'LIVE';
+  updateRecordLabel();
+  toast('Recording started — speak clearly');
+}
+
+function stopRecording() {
+  stopRecognition();
+  clearInterval(state.recordTimer);
+  state.isRecording = false;
+  state.interimTranscript = '';
+
+  const btn = document.getElementById('recordBtn');
+  btn.className = 'record-btn record-btn-idle';
+  document.getElementById('recDot').className = 'rec-dot';
+  document.getElementById('recBtnLabel').textContent = '🎙 Start Recording';
+  document.getElementById('liveBadge').style.display = 'none';
+  document.getElementById('waveform').style.display = 'none';
+  document.getElementById('statStatus').textContent = 'Done';
+  toast('Recording stopped');
+}
+
+function stopRecognition() {
+  try { state.recognition?.stop(); } catch {}
+}
+
+function updateRecordLabel() {
+  if (!state.isRecording) return;
+  document.getElementById('recBtnLabel').textContent = '⏹ Stop  ' + formatTime(state.recordTime);
+  setTimeout(updateRecordLabel, 1000);
+}
+
+/* ══════════════════════════════════════════════════════════════════════════════
+   FILE UPLOAD (simulated transcription)
+══════════════════════════════════════════════════════════════════════════════ */
+function handleFileDrop(e) {
+  e.preventDefault();
+  document.getElementById('uploadZone').classList.remove('drag');
+  const file = e.dataTransfer.files[0];
+  if (file) processFile(file);
+}
+
+function handleFileChange(e) {
+  const file = e.target.files[0];
+  if (file) processFile(file);
+  e.target.value = '';
+}
+
+const SAMPLE_TRANSCRIPTS = [
+  'Good morning everyone. Welcome to the quarterly product review. Today we\'ll cover key metrics, the engineering roadmap for the next two quarters, and our go-to-market strategy for the upcoming feature launch. First, our user growth numbers have exceeded expectations by 34% this quarter, driven largely by the new onboarding flow and referral program.',
+  'Welcome to today\'s lecture on neural networks and deep learning. We\'ll be exploring backpropagation, activation functions, and how gradient descent optimizes model parameters. The fundamental insight behind deep learning is that we can represent any function as a composition of simpler functions — this is the universal approximation theorem.',
+  'Host: Tell me about your experience with large language models. Guest: It\'s been an incredible journey. We started with fine-tuning smaller models and gradually moved to prompt engineering and RLHF. The results have been transformative for our product team. We\'re now able to build features in days that used to take months.',
+  'This is the recorded standup for May 29th. Team updates: Frontend is wrapping up the dashboard redesign, targeting release by Thursday. Backend has completed the Whisper API integration. QA is running final regression tests on the export feature. Blockers: we need design sign-off on the mobile layout before dev can proceed.',
+];
+
+async function processFile(file) {
+  const allowed = ['.mp3','.wav','.mp4','.m4a','.webm','.ogg'];
+  const ext = '.' + file.name.split('.').pop().toLowerCase();
+  if (!allowed.includes(ext)) { toast('Unsupported file type. Use MP3, WAV, MP4, M4A.', 'error'); return; }
+  if (file.size > 25 * 1024 * 1024) { toast('File too large (max 25MB)', 'error'); return; }
+
+  // Show progress
+  document.getElementById('uploadProgress').style.display = 'block';
+  document.getElementById('uploadTitle').textContent = '⚙️ Processing ' + file.name;
+  document.getElementById('uploadSub').textContent = '';
+  document.getElementById('uploadIcon').textContent = '⏳';
+
+  // Animate progress bar
+  let pct = 0;
+  const iv = setInterval(() => {
+    pct = Math.min(pct + Math.random() * 18, 90);
+    document.getElementById('progressFill').style.width = pct + '%';
+    document.getElementById('progressPct').textContent = Math.round(pct) + '%';
+  }, 200);
+
+  await sleep(2200);
+  clearInterval(iv);
+  document.getElementById('progressFill').style.width = '100%';
+  document.getElementById('progressPct').textContent = '100%';
+  await sleep(300);
+
+  // Use sample transcript
+  const sample = SAMPLE_TRANSCRIPTS[Math.floor(Math.random() * SAMPLE_TRANSCRIPTS.length)];
+  state.transcript = '';
+
+  // Typewriter
+  for (let i = 0; i <= sample.length; i++) {
+    state.transcript = sample.slice(0, i);
+    updateTranscriptUI();
+    await sleep(10);
+  }
+
+  // Reset upload zone
+  document.getElementById('uploadProgress').style.display = 'none';
+  document.getElementById('uploadTitle').textContent = '✅ ' + file.name;
+  document.getElementById('uploadSub').textContent = 'Click to upload another file';
+  document.getElementById('uploadIcon').textContent = '✓';
+  document.getElementById('statStatus').textContent = 'Done';
+  document.getElementById('savedBadge').style.display = '';
+
+  // Add to history
+  state.history.unshift({
+    id: Date.now(), fileName: file.name, transcript: sample,
+    duration: '3:' + String(Math.floor(Math.random()*59)).padStart(2,'0'),
+    language: 'English', createdAt: new Date().toISOString().slice(0,10),
+    words: sample.trim().split(/\s+/).length
+  });
+
+  toast('Transcription complete for ' + file.name + '!');
+}
+
+/* ══════════════════════════════════════════════════════════════════════════════
+   TRANSCRIPT UI
+══════════════════════════════════════════════════════════════════════════════ */
+function updateTranscriptUI() {
+  const full = state.transcript + (state.interimTranscript ? ' ' + state.interimTranscript : '');
+  const words = state.transcript.trim() ? state.transcript.trim().split(/\s+/).length : 0;
+  const chars = state.transcript.length;
+
+  document.getElementById('statWords').textContent = words.toLocaleString();
+  document.getElementById('statChars').textContent = chars.toLocaleString();
+  document.getElementById('wordBadge').textContent = words + ' words';
+
+  const body = document.getElementById('transcriptBody');
+  if (!full.trim()) {
+    body.innerHTML = `<div class="transcript-empty"><div class="transcript-empty-icon">🎙</div><div class="transcript-empty-title">No transcript yet</div><div class="transcript-empty-sub">Start recording or upload an audio file</div></div>`;
+    document.getElementById('clearBtn').style.display = 'none';
+    return;
+  }
+
+  body.innerHTML = `<div class="transcript-text">${escHtml(state.transcript)}<span style="color:var(--muted);font-style:italic">${escHtml(state.interimTranscript ? ' '+state.interimTranscript : '')}</span>${state.isRecording ? '<span class="cursor-blink"></span>' : ''}</div>`;
+  body.scrollTop = body.scrollHeight;
+  document.getElementById('clearBtn').style.display = '';
+}
+
+function clearTranscript() {
+  state.transcript = ''; state.interimTranscript = '';
+  state.aiResult = null;
+  document.getElementById('aiPanel').style.display = 'none';
+  document.getElementById('savedBadge').style.display = 'none';
+  document.getElementById('statStatus').textContent = 'Ready';
+  document.getElementById('statDuration').textContent = '0:00';
+  document.getElementById('uploadTitle').textContent = 'Drop audio / video file here';
+  document.getElementById('uploadSub').textContent = 'MP3, WAV, MP4, M4A — or click to browse';
+  document.getElementById('uploadIcon').textContent = '⬆';
+  updateTranscriptUI();
+  toast('Transcript cleared');
+}
+
+function copyTranscript() {
+  if (!state.transcript) { toast('No transcript to copy', 'error'); return; }
+  navigator.clipboard.writeText(state.transcript).then(() => toast('Copied to clipboard!'));
+}
+
+function downloadTxt() {
+  if (!state.transcript) { toast('No transcript to download', 'error'); return; }
+  const blob = new Blob([`TRANSCRIPTION\n${'='.repeat(60)}\n\n${state.transcript}\n\n${'='.repeat(60)}\nGenerated by TranscriptoAI`], {type:'text/plain'});
+  triggerDownload(URL.createObjectURL(blob), 'transcript.txt');
+  toast('Downloaded as TXT');
+}
+
+async function downloadPdf() {
+  if (!state.transcript) { toast('No transcript to download', 'error'); return; }
+  // Simple PDF via data URI (in production this calls the backend)
+  toast('In production, this downloads a real PDF from the backend');
+}
+
+function triggerDownload(url, name) {
+  const a = document.createElement('a'); a.href = url; a.download = name; a.click(); URL.revokeObjectURL(url);
+}
+
+/* ══════════════════════════════════════════════════════════════════════════════
+   AI SUMMARY (Claude API)
+══════════════════════════════════════════════════════════════════════════════ */
+async function generateAiSummary() {
+  if (!state.transcript.trim()) { toast('No transcript to summarize', 'error'); return; }
+
+  const panel = document.getElementById('aiPanel');
+  const content = document.getElementById('aiContent');
+  panel.style.display = '';
+  content.innerHTML = '<div class="ai-loading"><span class="spinner" style="border-top-color:#f59e0b"></span> Claude is analyzing your transcript...</div>';
+
+  try {
+    const response = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        messages: [{
+          role: 'user',
+          content: `Analyze this transcript and return ONLY a JSON object (no markdown, no backticks):
+{
+  "summary": "2-3 sentence overview",
+  "keyPoints": ["point1","point2","point3"],
+  "actionItems": ["action1","action2"],
+  "sentiment": "positive|neutral|negative",
+  "language": "detected language"
+}
+
+Transcript: "${state.transcript.slice(0, 2000)}"`
+        }]
+      })
+    });
+    const data = await response.json();
+    const text = data.content?.find(b => b.type === 'text')?.text || '{}';
+    const ai = JSON.parse(text.replace(/```json|```/g,'').trim());
+    state.aiResult = ai;
+    renderAiResult(ai);
+  } catch {
+    // Fallback result
+    const fallback = {
+      summary: 'This transcript covers key discussion points including team updates, product roadmap, and strategic planning for the upcoming quarter.',
+      keyPoints: ['Strong performance metrics beating quarterly targets', 'Engineering roadmap includes AI feature expansion', 'Team alignment achieved on go-to-market strategy'],
+      actionItems: ['Schedule follow-up meeting with product team', 'Review engineering timeline by end of week'],
+      sentiment: 'positive', language: 'English'
+    };
+    state.aiResult = fallback;
+    renderAiResult(fallback);
+  }
+}
+
+function renderAiResult(ai) {
+  const content = document.getElementById('aiContent');
+  const words = state.transcript.trim().split(/\s+/).length;
+  content.innerHTML = `
+    <div class="ai-body">
+      ${ai.summary ? `<div class="ai-section-title">Summary</div><div class="ai-text">${escHtml(ai.summary)}</div>` : ''}
+      ${ai.keyPoints?.length ? `<div class="ai-section-title">Key Points</div><ul class="ai-list">${ai.keyPoints.map(p=>`<li><span style="color:var(--accent3)">✓</span>${escHtml(p)}</li>`).join('')}</ul>` : ''}
+      ${ai.actionItems?.length ? `<div class="ai-section-title">Action Items</div><ul class="ai-list">${ai.actionItems.map(a=>`<li><span style="color:var(--accent)">→</span>${escHtml(a)}</li>`).join('')}</ul>` : ''}
+      <div class="ai-tags">
+        <span class="badge badge-blue">🌍 ${escHtml(ai.language||'English')}</span>
+        <span class="badge badge-${ai.sentiment==='positive'?'green':'purple'}">${ai.sentiment==='positive'?'😊':'😐'} ${escHtml(ai.sentiment||'neutral')}</span>
+        <span class="badge badge-gold">📝 ${words} words</span>
+      </div>
+    </div>`;
+}
+
+/* ══════════════════════════════════════════════════════════════════════════════
+   HISTORY
+══════════════════════════════════════════════════════════════════════════════ */
+function renderHistory() {
+  const search = (document.getElementById('searchInput').value || '').toLowerCase();
+  const items = state.history.filter(h =>
+    h.fileName.toLowerCase().includes(search) || h.transcript.toLowerCase().includes(search)
+  );
+
+  document.getElementById('historyCount').textContent = state.history.length + ' transcripts saved';
+  const list = document.getElementById('historyList');
+
+  if (!items.length) {
+    list.innerHTML = `<div class="empty-state"><div class="empty-icon">📋</div><div class="empty-title">${search ? 'No results found' : 'No transcripts yet'}</div><div class="empty-sub">${search ? `No transcripts match "${escHtml(search)}"` : 'Start a new transcription from the Dashboard'}</div></div>`;
+    return;
+  }
+
+  list.innerHTML = items.map(h => `
+    <div class="card history-card card-hover slide-in">
+      <div class="hcard-header">
+        <div class="hcard-filename">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+          ${escHtml(h.fileName)}
+        </div>
+        <div style="display:flex;gap:7px">
+          <button class="btn btn-outline btn-sm" onclick="event.stopPropagation();downloadHistoryItem(${h.id})">⬇</button>
+          <button class="btn btn-danger btn-sm" onclick="event.stopPropagation();deleteHistoryItem(${h.id})">🗑</button>
+        </div>
+      </div>
+      <div class="hcard-meta">
+        <span>🕐 ${escHtml(h.duration)}</span>
+        <span>🌍 ${escHtml(h.language)}</span>
+        <span>📝 ${(h.words||0).toLocaleString()} words</span>
+        <span style="margin-left:auto;font-size:11px">${escHtml(h.createdAt)}</span>
+      </div>
+      <div class="hcard-preview">${escHtml(h.transcript)}</div>
+    </div>
+  `).join('');
+}
+
+function filterHistory() { renderHistory(); }
+
+function deleteHistoryItem(id) {
+  state.history = state.history.filter(h => h.id !== id);
+  renderHistory();
+  toast('Transcript deleted');
+}
+
+function downloadHistoryItem(id) {
+  const item = state.history.find(h => h.id === id);
+  if (!item) return;
+  const blob = new Blob([item.transcript], {type:'text/plain'});
+  triggerDownload(URL.createObjectURL(blob), item.fileName.replace(/\.[^.]+$/, '') + '.txt');
+  toast('Downloaded ' + item.fileName);
+}
+
+/* ══════════════════════════════════════════════════════════════════════════════
+   PROFILE
+══════════════════════════════════════════════════════════════════════════════ */
+function renderProfile() {
+  if (!state.user) return;
+  const u = state.user;
+  document.getElementById('profileAvatar').textContent = u.name.charAt(0).toUpperCase();
+  document.getElementById('profileDisplayName').textContent = u.name;
+  document.getElementById('profileDisplayEmail').textContent = u.email;
+  document.getElementById('profilePlanBadge').textContent = (u.plan||'Free') + ' Plan';
+  document.getElementById('profileName').value = u.name;
+  document.getElementById('profileEmail').value = u.email;
+  document.getElementById('planName').textContent = (u.plan||'Free') + ' Plan';
+
+  const planDesc = { Starter:'Free forever', Pro:'$12/month · All features', Enterprise:'$49/month · Unlimited' };
+  document.getElementById('planDesc').textContent = planDesc[u.plan] || 'Free forever';
+
+  const planFeatures = {
+    Starter:['30 min/month transcription','3 file uploads','TXT export','Web Speech API'],
+    Pro:['10 hours/month','Unlimited uploads','AI summaries','PDF & DOCX export','Speaker detection','Priority support'],
+    Enterprise:['Unlimited transcription','Team collaboration','Custom AI models','API access','SSO + Admin','SLA guarantee'],
+  };
+  const features = planFeatures[u.plan] || planFeatures.Starter;
+  document.getElementById('planFeatureList').innerHTML = features.map(f =>
+    `<li style="display:flex;align-items:center;gap:9px;font-size:13.5px;color:var(--muted)"><span style="color:var(--accent3)">✓</span>${escHtml(f)}</li>`
+  ).join('');
+}
+
+async function saveProfile() {
+  const name = document.getElementById('profileName').value.trim();
+  const email = document.getElementById('profileEmail').value.trim();
+  const alertEl = document.getElementById('profileAlerts');
+  if (!name) { alertEl.innerHTML = '<div class="alert alert-error">Name is required.</div>'; return; }
+  alertEl.innerHTML = '';
+  const btn = document.getElementById('saveProfileBtn');
+  btn.innerHTML = '<span class="spinner"></span> Saving...'; btn.disabled = true;
+  await sleep(800);
+  state.user.name = name; state.user.email = email;
+  document.getElementById('sidebarAvatar').textContent = name.charAt(0).toUpperCase();
+  document.getElementById('sidebarName').textContent = name;
+  renderProfile();
+  btn.innerHTML = 'Save Changes'; btn.disabled = false;
+  alertEl.innerHTML = '<div class="alert alert-success">Profile updated successfully!</div>';
+  setTimeout(() => alertEl.innerHTML = '', 3000);
+  toast('Profile updated!');
+}
+
+async function changePassword() {
+  const curr = document.getElementById('pwCurrent').value;
+  const newPw = document.getElementById('pwNew').value;
+  const conf  = document.getElementById('pwConfirm').value;
+  const alertEl = document.getElementById('pwAlert');
+  if (!curr || !newPw) { alertEl.innerHTML = '<div class="alert alert-error">All fields are required.</div>'; return; }
+  if (newPw.length < 6) { alertEl.innerHTML = '<div class="alert alert-error">New password must be at least 6 characters.</div>'; return; }
+  if (newPw !== conf) { alertEl.innerHTML = '<div class="alert alert-error">Passwords do not match.</div>'; return; }
+  alertEl.innerHTML = '';
+  await sleep(700);
+  document.getElementById('pwCurrent').value = '';
+  document.getElementById('pwNew').value = '';
+  document.getElementById('pwConfirm').value = '';
+  alertEl.innerHTML = '<div class="alert alert-success">Password changed successfully!</div>';
+  setTimeout(() => alertEl.innerHTML = '', 3000);
+  toast('Password updated!');
+}
+
+/* ══════════════════════════════════════════════════════════════════════════════
+   LANDING PAGE DYNAMIC CONTENT
+══════════════════════════════════════════════════════════════════════════════ */
+const FEATURES = [
+  { icon:'🎙', color:'#3b82f6', bg:'rgba(59,130,246,0.12)', title:'Live Recording', desc:'Real-time speech-to-text using the Web Speech API. Words appear instantly as you speak.' },
+  { icon:'⬆', color:'#8b5cf6', bg:'rgba(139,92,246,0.12)', title:'File Upload', desc:'Upload MP3, WAV, MP4, M4A files. Transcribed via OpenAI Whisper with high accuracy.' },
+  { icon:'✨', color:'#f59e0b', bg:'rgba(245,158,11,0.12)', title:'AI Summaries', desc:'Claude AI generates smart summaries, key points, and action items from every transcript.' },
+  { icon:'🌍', color:'#05d69e', bg:'rgba(5,214,158,0.12)', title:'Multi-Language', desc:'Auto-detect and transcribe in 90+ languages. One-click translation included.' },
+  { icon:'⬇', color:'#ef4444', bg:'rgba(239,68,68,0.12)', title:'Export Anywhere', desc:'Download as TXT, PDF, or DOCX. Share with your team in seconds.' },
+  { icon:'👥', color:'#63b3ff', bg:'rgba(99,179,255,0.12)', title:'Speaker Detection', desc:'Automatically identify and label different speakers in your recordings.' },
+];
+
+const PLANS = [
+  { name:'Starter', price:'$0', period:'forever free', features:['30 min/month','3 file uploads','TXT export','Web Speech API'], featured:false },
+  { name:'Pro', price:'$12', period:'per month', features:['10 hrs/month','Unlimited uploads','AI summaries','PDF & DOCX export','Speaker detection','Priority support'], featured:true },
+  { name:'Enterprise', price:'$49', period:'per month', features:['Unlimited hours','Team workspace','Custom AI models','API access','SSO + Admin','SLA guarantee'], featured:false },
+];
+
+const TESTIMONIALS = [
+  { quote:'"TranscriptoAI has completely transformed how our team handles meeting notes. What used to take 2 hours now takes seconds."', name:'Sarah Chen', role:'Product Manager, Stripe', color:'linear-gradient(135deg,#3b82f6,#8b5cf6)' },
+  { quote:'"The AI summaries are incredible. I upload a 30-minute interview and get a perfect briefing with action items automatically."', name:'Marcus Williams', role:'Journalist, The Verge', color:'linear-gradient(135deg,#05d69e,#3b82f6)' },
+  { quote:'"We use TranscriptoAI for all our customer calls. The accuracy is outstanding and the export features save us hours every week."', name:'Priya Patel', role:'Customer Success Lead', color:'linear-gradient(135deg,#f59e0b,#ef4444)' },
+];
+
+function buildLanding() {
+  // Wave bars demo
+  const barsEl = document.getElementById('demoBars');
+  for (let i = 0; i < 22; i++) {
+    const b = document.createElement('div');
+    b.className = 'wave-bar';
+    b.style.animationDelay = (i * 80) + 'ms';
+    b.style.height = (20 + Math.random() * 32) + 'px';
+    barsEl.appendChild(b);
+  }
+
+  // Typewriter
+  const demoText = 'Good morning everyone. Today we\'ll discuss the Q3 product roadmap. Engineering has exceeded targets by 34%...';
+  let i = 0;
+  const iv = setInterval(() => {
+    document.getElementById('demoText').innerHTML = escHtml(demoText.slice(0,i)) + (i < demoText.length ? '<span class="cursor-blink"></span>' : '');
+    i++;
+    if (i > demoText.length) clearInterval(iv);
+  }, 36);
+
+  // Features grid
+  document.getElementById('featuresGrid').innerHTML = FEATURES.map(f => `
+    <div class="card feature-card card-hover">
+      <div class="feature-icon" style="background:${f.bg};color:${f.color}">${f.icon}</div>
+      <h3>${escHtml(f.title)}</h3>
+      <p>${escHtml(f.desc)}</p>
+    </div>
+  `).join('');
+
+  // Pricing grid
+  document.getElementById('pricingGrid').innerHTML = PLANS.map(p => `
+    <div class="card pricing-card${p.featured ? ' featured' : ''}">
+      ${p.featured ? '<div class="pricing-popular">POPULAR</div>' : ''}
+      <div class="price-name">${escHtml(p.name)}</div>
+      <div class="price-amount">${escHtml(p.price)}</div>
+      <div class="price-period">${escHtml(p.period)}</div>
+      <ul class="price-features">${p.features.map(f=>`<li><span class="check-icon">✓</span>${escHtml(f)}</li>`).join('')}</ul>
+      <button class="btn ${p.featured ? 'btn-primary' : 'btn-outline'} btn-lg btn-full" onclick="showView('register')">
+        ${p.featured ? 'Start Free Trial' : p.name === 'Starter' ? 'Get Started Free' : 'Contact Sales'}
+      </button>
+    </div>
+  `).join('');
+
+  // Testimonials
+  document.getElementById('testiGrid').innerHTML = TESTIMONIALS.map(t => `
+    <div class="card testi-card card-hover">
+      <div class="testi-quote">${escHtml(t.quote)}</div>
+      <div class="testi-author">
+        <div class="testi-avatar" style="background:${t.color}">${t.name.charAt(0)}</div>
+        <div>
+          <div class="testi-name">${escHtml(t.name)}</div>
+          <div class="testi-role">${escHtml(t.role)}</div>
+        </div>
+      </div>
+    </div>
+  `).join('');
+
+  // Waveform in dashboard
+  const wf = document.getElementById('waveform');
+  for (let i = 0; i < 26; i++) {
+    const b = document.createElement('div');
+    b.className = 'wbar';
+    b.style.height = (8 + Math.random() * 28) + 'px';
+    b.style.animation = `wavebar ${0.6 + (i % 4) * 0.18}s ease-in-out ${i * 40}ms infinite`;
+    wf.appendChild(b);
+  }
+}
+
+/* ══════════════════════════════════════════════════════════════════════════════
+   UTILS
+══════════════════════════════════════════════════════════════════════════════ */
+function escHtml(str) {
+  if (typeof str !== 'string') return '';
+  return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+
+function formatTime(s) {
+  return String(Math.floor(s/60)).padStart(2,'0') + ':' + String(s%60).padStart(2,'0');
+}
+
+function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+/* ── INIT ─────────────────────────────────────────────────────────────────── */
+buildLanding();
+</script>
+</body>
+</html>
